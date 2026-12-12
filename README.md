@@ -1,14 +1,15 @@
 # The Catlympics
 
-Three small Olympic events for cats, written in Rust with [macroquad](https://macroquad.rs) and played in the browser.
+Four small Olympic events for cats, written in Rust with [macroquad](https://macroquad.rs) and played in the browser.
 
 | Event | Goal | Controls |
 | --- | --- | --- |
 | Zoomie Dash | Sprint 100 m | Alternate Left/Right or A/D, or tap the two sides in turn |
 | Long Pounce | Jump as far as you can | Press once for power, again for angle |
 | Table Swipe | Knock things off the table, but not the fishbowls | Space, click or tap |
+| Penalty Shootout | Score five kicks and save five | Press twice to aim; dive with Left, Space or Right, or tap a third of the screen |
 
-Number keys 1 to 3 pick an event, Enter starts the championship, Left/Right changes your cat and Esc returns to the menu. Best scores last until the page is closed.
+Number keys 1 to 4 pick an event, Enter starts the championship, Left/Right changes your cat and Esc returns to the menu. **Dress up** picks a coat, hat and collar. Your look and best scores last until the page is closed.
 
 ## Put it on GitHub Pages
 

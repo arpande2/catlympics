@@ -5,7 +5,7 @@ mod logic;
 
 use macroquad::prelude::*;
 
-use draw::{button, text_centered, COATS, CREAM, INK, SKY};
+use draw::{button, text_centered, Coat, COATS, COLLARS, HATS, CREAM, INK, SKY};
 use events::Game;
 use input::{Input, TouchListener, View};
 use logic::{Event, EVENTS};
@@ -16,6 +16,7 @@ pub const HEIGHT: f32 = 540.0;
 
 enum Screen {
     Menu,
+    DressUp,
     Intro(Event),
     Playing(Event, Box<dyn Game>),
     Result { event: Event, points: u32, summary: String },
@@ -25,19 +26,28 @@ enum Screen {
 struct App {
     screen: Screen,
     coat: usize,
-    best: [Option<u32>; 3],
-    /// Scores so far when playing all three events in a row.
+    hat: usize,
+    collar: usize,
+    best: [Option<u32>; 4],
+    /// Scores so far when playing all four events in a row.
     championship: Option<Vec<u32>>,
     /// Seconds on the current screen, so a frantic tapper doesn't skip the next one.
     age: f32,
 }
 
 fn card(i: usize) -> Rect {
-    Rect::new(152.5 + i as f32 * 225.0, 150.0, 205.0, 170.0)
+    Rect::new(40.0 + i as f32 * 225.0, 150.0, 205.0, 170.0)
 }
 
 fn coat_spot(i: usize) -> Rect {
     Rect::new(270.0 + i as f32 * 115.0, 350.0, 80.0, 80.0)
+}
+
+const DRESS_UP: Rect = Rect { x: 745.0, y: 365.0, w: 180.0, h: 52.0 };
+
+/// The left or right arrow on a row of the dress-up screen.
+fn arrow(row: usize, right: bool) -> Rect {
+    Rect::new(if right { 830.0 } else { 470.0 }, 160.0 + row as f32 * 85.0, 70.0, 56.0)
 }
 
 const CHAMPIONSHIP: Rect = Rect { x: 280.0, y: 462.0, w: 400.0, h: 56.0 };
@@ -45,6 +55,11 @@ const CONTINUE: Rect = Rect { x: 330.0, y: 440.0, w: 300.0, h: 60.0 };
 const BACK: Rect = Rect { x: 868.0, y: 76.0, w: 76.0, h: 34.0 };
 
 impl App {
+    /// The chosen coat with its accessories.
+    fn look(&self) -> Coat {
+        Coat { hat: self.hat, collar: self.collar, ..COATS[self.coat] }
+    }
+
     fn go(&mut self, screen: Screen) {
         self.screen = screen;
         self.age = 0.0;
@@ -69,12 +84,31 @@ impl App {
                 if input.right {
                     self.coat = (self.coat + 1) % COATS.len();
                 }
+                if input.tapped(DRESS_UP) {
+                    self.go(Screen::DressUp);
+                    return;
+                }
                 let picked = (0..EVENTS.len()).find(|&i| input.tapped(card(i)) || input.number == Some(i));
                 if let Some(i) = picked {
                     self.go(Screen::Intro(EVENTS[i]));
                 } else if input.tapped(CHAMPIONSHIP) || input.action {
                     self.championship = Some(Vec::new());
                     self.go(Screen::Intro(EVENTS[0]));
+                }
+            }
+            Screen::DressUp => {
+                // Click the arrows, or press 1, 2 or 3 to step through a row.
+                let rows = [(&mut self.coat, COATS.len()), (&mut self.hat, HATS.len()), (&mut self.collar, COLLARS.len())];
+                for (row, (value, count)) in rows.into_iter().enumerate() {
+                    if input.tapped(arrow(row, true)) || input.number == Some(row) {
+                        *value = (*value + 1) % count;
+                    }
+                    if input.tapped(arrow(row, false)) {
+                        *value = (*value + count - 1) % count;
+                    }
+                }
+                if ready && (input.action || input.tapped(CONTINUE)) {
+                    self.go(Screen::Menu);
                 }
             }
             Screen::Intro(event) => {
@@ -115,10 +149,22 @@ impl App {
     }
 
     fn draw(&self, hover: Vec2) {
-        let coat = COATS[self.coat];
+        let coat = self.look();
         draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, SKY);
         match &self.screen {
             Screen::Menu => self.draw_menu(hover),
+            Screen::DressUp => {
+                text_centered("Dress up your cat", WIDTH / 2.0, 90.0, 56.0, INK);
+                draw_rectangle(60.0, 420.0, 340.0, 14.0, draw::WOOD);
+                draw::swatter(84.0, 420.0, 4.0, coat, draw::Paw::Resting);
+                let values = [COATS[self.coat].name, HATS[self.hat], COLLARS[self.collar]];
+                for (row, value) in values.iter().enumerate() {
+                    button(arrow(row, false), "<", hover);
+                    button(arrow(row, true), ">", hover);
+                    text_centered(value, 685.0, arrow(row, false).y + 38.0, 36.0, INK);
+                }
+                button(CONTINUE, "Done", hover);
+            }
             Screen::Intro(event) => {
                 text_centered(event.name(), WIDTH / 2.0, 120.0, 72.0, INK);
                 let [a, b] = events::instructions(*event);
@@ -153,7 +199,7 @@ impl App {
                     draw_text(event.name(), 190.0, y, 34.0, INK);
                     draw_text(&points.to_string(), 460.0, y, 34.0, INK);
                 }
-                text_centered(&format!("Total: {total} / 3000"), WIDTH / 2.0, 400.0, 46.0, INK);
+                text_centered(&format!("Total: {total} / 4000"), WIDTH / 2.0, 400.0, 46.0, INK);
                 draw_rectangle(660.0, 270.0, 200.0, 90.0, draw::WOOD);
                 text_centered("1", 760.0, 335.0, 60.0, CREAM);
                 draw::cat(750.0, 270.0, 1.4, coat, 0.0);
@@ -175,7 +221,7 @@ impl App {
             button(r, "", hover);
             let lift = if r.contains(hover) { 3.0 } else { 0.0 };
             let middle = r.x + r.w / 2.0;
-            text_centered(&format!("{}. {}", i + 1, event.name()), middle, r.y + 36.0 - lift, 27.0, INK);
+            text_centered(&format!("{}. {}", i + 1, event.name()), middle, r.y + 36.0 - lift, 23.0, INK);
             match self.best[i] {
                 Some(points) => {
                     draw::medal(middle, r.y + 98.0 - lift, 24.0, event.medal(points));
@@ -187,13 +233,15 @@ impl App {
                 }
             }
         }
+        button(DRESS_UP, "Dress up", hover);
         for (i, coat) in COATS.iter().enumerate() {
             let r = coat_spot(i);
             if i == self.coat {
                 draw_circle(r.x + 40.0, r.y + 40.0, 44.0, CREAM);
                 draw_circle_lines(r.x + 40.0, r.y + 40.0, 44.0, 4.0, INK);
             }
-            draw::head(r.x + 40.0, r.y + 46.0, 1.4, *coat);
+            let shown = if i == self.coat { self.look() } else { *coat };
+            draw::head(r.x + 40.0, r.y + 46.0, 1.4, shown);
         }
         text_centered(&format!("Your athlete: {}", COATS[self.coat].name), WIDTH / 2.0, 452.0, 24.0, INK);
         button(CHAMPIONSHIP, "Enter the Championship", hover);
@@ -217,11 +265,11 @@ async fn main() {
     simulate_mouse_with_touch(false);
     // Build the font atlas up front; growing it mid-frame garbles text.
     let font = get_default_font();
-    for size in [22, 24, 26, 27, 28, 30, 32, 34, 40, 46, 48, 56, 60, 64, 70, 72, 80, 88, 110] {
+    for size in [22, 23, 36, 24, 26, 27, 28, 30, 32, 34, 40, 46, 48, 56, 60, 64, 70, 72, 80, 88, 110] {
         font.populate_font_cache(&Font::ascii_character_list(), size);
     }
     let mut touches = TouchListener::new();
-    let mut app = App { screen: Screen::Menu, coat: 0, best: [None; 3], championship: None, age: 0.0 };
+    let mut app = App { screen: Screen::Menu, coat: 0, hat: 0, collar: 0, best: [None; 4], championship: None, age: 0.0 };
     loop {
         let view = View::current();
         let input = Input::read(view, &mut touches);

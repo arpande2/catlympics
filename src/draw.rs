@@ -17,15 +17,105 @@ pub const WOOD: Color = Color::new(0.60, 0.40, 0.25, 1.0);
 pub struct Coat {
     pub name: &'static str,
     /// Position in `COATS`, which picks the sprites.
-    id: usize,
+    pub id: usize,
+    /// Position in `HATS` and `COLLARS`.
+    pub hat: usize,
+    pub collar: usize,
 }
 
+
 pub const COATS: [Coat; 4] = [
-    Coat { name: "Marmalade", id: 0 },
-    Coat { name: "Smokey", id: 1 },
-    Coat { name: "Void", id: 2 },
-    Coat { name: "Biscuit", id: 3 },
+    Coat { name: "Marmalade", id: 0, hat: 0, collar: 0 },
+    Coat { name: "Smokey", id: 1, hat: 0, collar: 0 },
+    Coat { name: "Void", id: 2, hat: 0, collar: 0 },
+    Coat { name: "Biscuit", id: 3, hat: 0, collar: 0 },
 ];
+
+pub const HATS: [&str; 5] = ["No hat", "Crown", "Party hat", "Cap", "Flower"];
+pub const COLLARS: [&str; 4] = ["No collar", "Red", "Blue", "Green"];
+
+/// Hats drawn in art pixels: `k` outline, `y` gold, `r` red, `b` blue, `w` white,
+/// `p` pink. The bottom row sits on top of the head.
+const HAT_ART: [&[&str]; 4] = [
+    &[
+        "k....k....k",
+        "kk..kyk..kk",
+        "kyk.kyk.kyk",
+        "kyykyyykyyk",
+        "kyyyyryyyyk",
+        "kyyyyyyyyyk",
+        "kkkkkkkkkkk",
+    ],
+    &[
+        ".....ww.....",
+        ".....kk.....",
+        "....kbbk....",
+        "....kbbk....",
+        "...kyyyyk...",
+        "...kbbbbk...",
+        "..kbbbbbbk..",
+        "..kyyyyyyk..",
+        ".kbbbbbbbbk.",
+        ".kkkkkkkkkk.",
+    ],
+    &[
+        "...kkkkk.......",
+        "..krrrrrk......",
+        ".krrrwrrrk.....",
+        "krrrrrrrrrk....",
+        "krrrrrrrrrkkkkk",
+        "kkkkkkkkkkrrrrk",
+    ],
+    &[
+        "..kk.kk..",
+        ".kppkppk.",
+        ".kpppppk.",
+        "..kpypk..",
+        ".kpppppk.",
+        ".kppkppk.",
+        "..kk.kk..",
+    ],
+];
+
+/// Draws the hat and collar over a sprite whose top left is at `origin`, with
+/// `px` game units per art pixel. `eyes` is the point between the cat's eyes in
+/// the frame, `turn` how far the middle of the head is from there.
+fn dress(coat: Coat, origin: Vec2, px: f32, frame_width: f32, eyes: Vec2, turn: f32, flip: bool) {
+    let block = |x: f32, y: f32, w: f32, h: f32, color: Color| {
+        let x = if flip { frame_width - x - w } else { x };
+        draw_rectangle(origin.x + x * px, origin.y + y * px, w * px, h * px, color);
+    };
+    let head = eyes.x + turn;
+    if coat.collar > 0 {
+        let color = [RED, Color::new(0.25, 0.45, 0.85, 1.0), Color::new(0.20, 0.62, 0.35, 1.0)][coat.collar - 1];
+        let y = eyes.y + 12.0;
+        block(head - 8.0, y - 0.5, 16.0, 4.0, INK);
+        block(head - 7.0, y + 0.5, 14.0, 2.0, color);
+        block(head - 2.0, y + 2.0, 4.0, 4.0, INK);
+        block(head - 1.0, y + 3.0, 2.0, 2.0, GOLD);
+    }
+    if coat.hat > 0 {
+        let art = HAT_ART[coat.hat - 1];
+        let width = art[0].len() as f32;
+        // The flower sits by one ear, the hats in the middle.
+        let left = (head - width / 2.0 + if coat.hat == 4 { -8.0 } else { 0.0 }).round();
+        let top = eyes.y.round() - 9.0 - art.len() as f32 + if coat.hat == 4 { 3.0 } else { 0.0 };
+        for (row, line) in art.iter().enumerate() {
+            for (col, c) in line.chars().enumerate() {
+                let color = match c {
+                    'k' => INK,
+                    'y' => GOLD,
+                    'r' => RED,
+                    'b' => BLUE,
+                    'w' => WHITE,
+                    'p' => PINK,
+                    _ => continue,
+                };
+                block(left + col as f32, top + row as f32, 1.0, 1.0, color);
+            }
+        }
+    }
+}
 
 /// Size of one frame in art pixels.
 const FRAME: Vec2 = Vec2::new(96.0, 60.0);
@@ -104,6 +194,8 @@ pub fn cat(x: f32, y: f32, size: f32, coat: Coat, stride: f32) {
         };
         draw_texture_ex(&sprites[coat.id][0], x - size.x / 2.0, y - size.y, WHITE, params);
     });
+    let px = size.x / FRAME.x;
+    dress(coat, vec2(x - size.x / 2.0, y - size.y), px, FRAME.x, vec2(87.0, 18.5), -4.0, false);
 }
 
 /// Just the face, centred on `(x, y)`.
@@ -113,6 +205,8 @@ pub fn head(x: f32, y: f32, s: f32, coat: Coat) {
         let size = texture.size() * PIXEL * s;
         let params = DrawTextureParams { dest_size: Some(size), ..Default::default() };
         draw_texture_ex(texture, x - size.x / 2.0, y - size.y / 2.0, WHITE, params);
+        let bare = Coat { collar: 0, ..coat };
+        dress(bare, vec2(x, y) - size / 2.0, PIXEL * s, texture.width(), vec2(21.0, 16.5), -4.0, false);
     });
 }
 
@@ -137,6 +231,7 @@ pub fn swatter(x: f32, y: f32, scale: f32, coat: Coat, paw: Paw) {
         };
         draw_texture_ex(&sprites[coat.id][2], x, y - size.y, WHITE, params);
     });
+    dress(coat, vec2(x, y - size.y), scale, SWAT_FRAME.x, vec2(45.0, 16.5), -0.5, false);
 }
 
 /// Size of one jumping frame in art pixels.
@@ -150,16 +245,20 @@ pub enum Leap {
 }
 
 /// A pouncing cat facing right. `(x, y)` is the ground point under its middle.
-pub fn jumper(x: f32, y: f32, coat: Coat, pose: Leap) {
-    let size = JUMP_FRAME * PIXEL;
+pub fn jumper(x: f32, y: f32, size: f32, coat: Coat, pose: Leap, flip: bool) {
+    let scale = size;
+    let size = JUMP_FRAME * PIXEL * scale;
     SPRITES.with(|sprites| {
         let params = DrawTextureParams {
             dest_size: Some(size),
             source: Some(Rect::new(pose as u8 as f32 * JUMP_FRAME.x, 0.0, JUMP_FRAME.x, JUMP_FRAME.y)),
+            flip_x: flip,
             ..Default::default()
         };
         draw_texture_ex(&sprites[coat.id][3], x - size.x / 2.0, y - size.y, WHITE, params);
     });
+    let eyes = [vec2(82.0, 46.5), vec2(68.0, 16.0), vec2(79.0, 31.5)][pose as usize];
+    dress(coat, vec2(x - size.x / 2.0, y - size.y), PIXEL * scale, JUMP_FRAME.x, eyes, -4.0, flip);
 }
 
 pub fn medal(x: f32, y: f32, radius: f32, medal: Medal) {

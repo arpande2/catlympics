@@ -121,7 +121,7 @@ impl Game for Pounce {
                 draw::text_centered(&format!("{metres:.2} m!"), WIDTH / 2.0, 170.0, 70.0, draw::INK);
             }
         }
-        draw::jumper(x, y, coat, pose);
+        draw::jumper(x, y, 1.0, coat, pose, false);
 
         let jump = match self.phase {
             Phase::Landed { .. } => self.jumps.len(),

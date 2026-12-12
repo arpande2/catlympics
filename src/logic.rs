@@ -5,9 +5,10 @@ pub enum Event {
     Dash,
     Pounce,
     Swipe,
+    Penalty,
 }
 
-pub const EVENTS: [Event; 3] = [Event::Dash, Event::Pounce, Event::Swipe];
+pub const EVENTS: [Event; 4] = [Event::Dash, Event::Pounce, Event::Swipe, Event::Penalty];
 
 impl Event {
     pub fn name(self) -> &'static str {
@@ -15,6 +16,7 @@ impl Event {
             Event::Dash => "Zoomie Dash",
             Event::Pounce => "Long Pounce",
             Event::Swipe => "Table Swipe",
+            Event::Penalty => "Penalty Shootout",
         }
     }
 
@@ -28,6 +30,7 @@ impl Event {
             Event::Dash => [200, 440, 680],
             Event::Pounce => [580, 760, 900],
             Event::Swipe => [450, 650, 850],
+            Event::Penalty => [400, 600, 800],
         }
     }
 
@@ -139,6 +142,47 @@ pub fn swipe_quality(offset: f32) -> Option<f32> {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Column {
+    Left,
+    Middle,
+    Right,
+}
+
+pub const COLUMNS: [Column; 3] = [Column::Left, Column::Middle, Column::Right];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shot {
+    Goal,
+    Saved,
+    Missed,
+}
+
+/// `x` is -1..=1 between the posts and `height` 0..=1 up to the bar. The keeper
+/// stops anything in their column except the top quarter.
+pub fn shoot(x: f32, height: f32, keeper: Column) -> Shot {
+    if x.abs() > 1.0 || height > 1.0 {
+        return Shot::Missed;
+    }
+    let column = if x < -1.0 / 3.0 {
+        Column::Left
+    } else if x > 1.0 / 3.0 {
+        Column::Right
+    } else {
+        Column::Middle
+    };
+    if column == keeper && height <= 0.75 {
+        Shot::Saved
+    } else {
+        Shot::Goal
+    }
+}
+
+/// Five kicks and five saves, 100 points each.
+pub fn penalty_points(goals: usize, saves: usize) -> u32 {
+    ((goals + saves) as u32 * 100).min(1000)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -193,6 +237,16 @@ mod tests {
         assert_eq!(swipe_quality(-10.0), Some(1.0));
         assert_eq!(swipe_quality(50.0), Some(0.6));
         assert_eq!(swipe_quality(90.0), None);
+    }
+
+    #[test]
+    fn penalty_shots() {
+        assert_eq!(shoot(-0.8, 0.2, Column::Left), Shot::Saved);
+        assert_eq!(shoot(-0.8, 0.9, Column::Left), Shot::Goal);
+        assert_eq!(shoot(0.0, 0.2, Column::Right), Shot::Goal);
+        assert_eq!(shoot(1.1, 0.2, Column::Right), Shot::Missed);
+        assert_eq!(shoot(0.0, 1.1, Column::Left), Shot::Missed);
+        assert_eq!(penalty_points(5, 5), 1000);
     }
 
     #[test]

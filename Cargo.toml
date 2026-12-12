@@ -2,7 +2,7 @@
 name = "catlympics"
 version = "0.1.0"
 edition = "2021"
-description = "Three tiny Olympic events for cats, playable in the browser"
+description = "Four tiny Olympic events for cats, playable in the browser"
 
 [dependencies]
 macroquad = { version = "0.4.16", default-features = false }
