@@ -125,7 +125,7 @@ impl App {
                 draw_rectangle(90.0, 160.0, 780.0, 110.0, CREAM);
                 text_centered(a, WIDTH / 2.0, 205.0, 30.0, INK);
                 text_centered(b, WIDTH / 2.0, 248.0, 30.0, INK);
-                draw::cat(WIDTH / 2.0, 410.0, 1.6, coat, get_time() as f32 * 4.0);
+                draw::cat(WIDTH / 2.0, 410.0, 1.6, coat, get_time() as f32 * 12.0);
                 text_centered("Press SPACE, click or tap to start", WIDTH / 2.0, 480.0, 34.0, INK);
             }
             Screen::Playing(_, game) => game.draw(coat),

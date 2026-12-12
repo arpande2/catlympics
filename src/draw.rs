@@ -1,4 +1,5 @@
-//! Cats and other shared drawing, all built from simple shapes.
+//! Cats and other shared drawing. The cats are pixel art from `assets/`,
+//! everything else is built from simple shapes.
 
 use macroquad::prelude::*;
 
@@ -15,16 +16,42 @@ pub const WOOD: Color = Color::new(0.60, 0.40, 0.25, 1.0);
 #[derive(Clone, Copy)]
 pub struct Coat {
     pub name: &'static str,
+    /// Main fur colour, for the parts still drawn from shapes.
     pub fur: Color,
-    pub marks: Color,
+    /// Position in `COATS`, which picks the sprites.
+    id: usize,
 }
 
 pub const COATS: [Coat; 4] = [
-    Coat { name: "Marmalade", fur: Color::new(0.95, 0.60, 0.22, 1.0), marks: Color::new(0.75, 0.38, 0.10, 1.0) },
-    Coat { name: "Smokey", fur: Color::new(0.55, 0.57, 0.63, 1.0), marks: Color::new(0.35, 0.37, 0.43, 1.0) },
-    Coat { name: "Void", fur: Color::new(0.17, 0.15, 0.20, 1.0), marks: Color::new(0.32, 0.29, 0.38, 1.0) },
-    Coat { name: "Biscuit", fur: Color::new(0.93, 0.83, 0.65, 1.0), marks: Color::new(0.55, 0.37, 0.25, 1.0) },
+    Coat { name: "Marmalade", fur: Color::new(0.93, 0.59, 0.24, 1.0), id: 0 },
+    Coat { name: "Smokey", fur: Color::new(0.58, 0.60, 0.67, 1.0), id: 1 },
+    Coat { name: "Void", fur: Color::new(0.28, 0.25, 0.34, 1.0), id: 2 },
+    Coat { name: "Biscuit", fur: Color::new(0.91, 0.82, 0.66, 1.0), id: 3 },
 ];
+
+/// Size of one frame in art pixels.
+const FRAME: Vec2 = Vec2::new(96.0, 60.0);
+/// Game units per art pixel at size 1.
+const PIXEL: f32 = 1.5;
+
+/// Each coat's sheet (standing, then three running poses) and head icon.
+const ART: [(&[u8], &[u8]); 4] = [
+    (include_bytes!("../assets/marmalade.png"), include_bytes!("../assets/marmalade_head.png")),
+    (include_bytes!("../assets/smokey.png"), include_bytes!("../assets/smokey_head.png")),
+    (include_bytes!("../assets/void.png"), include_bytes!("../assets/void_head.png")),
+    (include_bytes!("../assets/biscuit.png"), include_bytes!("../assets/biscuit_head.png")),
+];
+
+fn texture(png: &[u8]) -> Texture2D {
+    let texture = Texture2D::from_file_with_format(png, Some(ImageFormat::Png));
+    texture.set_filter(FilterMode::Nearest);
+    texture
+}
+
+thread_local! {
+    // Loaded on first use, once the window exists.
+    static SPRITES: [(Texture2D, Texture2D); 4] = ART.map(|(sheet, head)| (texture(sheet), texture(head)));
+}
 
 pub fn text_centered(text: &str, x: f32, y: f32, size: f32, color: Color) {
     let width = measure_text(text, None, size as u16, 1.0).width;
@@ -40,56 +67,34 @@ pub fn button(rect: Rect, label: &str, hover: Vec2) {
 }
 
 /// A side-on cat facing right. `(x, y)` is the ground point under its middle.
-/// `stride` animates the legs and tail.
+/// `stride` steps through the run cycle; zero means standing still.
 pub fn cat(x: f32, y: f32, size: f32, coat: Coat, stride: f32) {
-    let s = size;
-    let swing = stride.sin() * 9.0 * s;
-
-    // Tail: a curve made of overlapping dots.
-    for i in 0..14 {
-        let t = i as f32 / 13.0;
-        let tx = x - 32.0 * s - 26.0 * s * t;
-        let ty = y - 34.0 * s - 40.0 * s * t * t + (stride * 0.7).sin() * 6.0 * s * t;
-        draw_circle(tx, ty, 6.0 * s, if i > 10 { coat.marks } else { coat.fur });
-    }
-    // Legs, far pair first.
-    for (base, dir, color) in [(-18.0, -1.0, coat.marks), (24.0, 1.0, coat.marks), (-26.0, 1.0, coat.fur), (16.0, -1.0, coat.fur)] {
-        let foot = x + base * s + swing * dir;
-        draw_line(x + base * s, y - 28.0 * s, foot, y - 3.0 * s, 10.0 * s, color);
-        draw_circle(foot + 2.0 * s, y - 4.0 * s, 5.5 * s, color);
-    }
-    draw_ellipse(x, y - 34.0 * s, 38.0 * s, 20.0 * s, 0.0, coat.fur);
-    for i in 0..3 {
-        let sx = x - 16.0 * s + i as f32 * 13.0 * s;
-        draw_line(sx, y - 53.0 * s, sx + 4.0 * s, y - 40.0 * s, 5.0 * s, coat.marks);
-    }
-    head(x + 36.0 * s, y - 52.0 * s, s, coat);
+    // Running frames in order. The standing pose doubles as the last step.
+    const RUN: [usize; 4] = [1, 2, 3, 0];
+    let frame = if stride.abs() < 0.5 {
+        0
+    } else {
+        RUN[(stride / std::f32::consts::FRAC_PI_2).floor().rem_euclid(4.0) as usize]
+    };
+    let size = FRAME * PIXEL * size;
+    SPRITES.with(|sprites| {
+        let params = DrawTextureParams {
+            dest_size: Some(size),
+            source: Some(Rect::new(frame as f32 * FRAME.x, 0.0, FRAME.x, FRAME.y)),
+            ..Default::default()
+        };
+        draw_texture_ex(&sprites[coat.id].0, x - size.x / 2.0, y - size.y, WHITE, params);
+    });
 }
 
+/// Just the face, centred on `(x, y)`.
 pub fn head(x: f32, y: f32, s: f32, coat: Coat) {
-    for side in [-1.0, 1.0] {
-        draw_triangle(
-            vec2(x + side * 19.0 * s, y - 3.0 * s),
-            vec2(x + side * 17.0 * s, y - 30.0 * s),
-            vec2(x + side * 3.0 * s, y - 16.0 * s),
-            coat.fur,
-        );
-        draw_triangle(
-            vec2(x + side * 15.0 * s, y - 10.0 * s),
-            vec2(x + side * 15.0 * s, y - 24.0 * s),
-            vec2(x + side * 7.0 * s, y - 16.0 * s),
-            PINK,
-        );
-    }
-    draw_circle(x, y, 20.0 * s, coat.fur);
-    for side in [-1.0, 1.0] {
-        draw_circle(x + side * 8.0 * s, y - 3.0 * s, 5.0 * s, Color::new(0.80, 0.93, 0.35, 1.0));
-        draw_ellipse(x + side * 8.0 * s, y - 3.0 * s, 1.8 * s, 4.2 * s, 0.0, INK);
-        for dy in [4.0, 9.0] {
-            draw_line(x + side * 9.0 * s, y + 7.0 * s, x + side * 30.0 * s, y + dy * s, 1.2 * s, INK);
-        }
-    }
-    draw_circle(x, y + 5.0 * s, 2.6 * s, PINK);
+    SPRITES.with(|sprites| {
+        let texture = &sprites[coat.id].1;
+        let size = texture.size() * PIXEL * s;
+        let params = DrawTextureParams { dest_size: Some(size), ..Default::default() };
+        draw_texture_ex(texture, x - size.x / 2.0, y - size.y / 2.0, WHITE, params);
+    });
 }
 
 pub fn medal(x: f32, y: f32, radius: f32, medal: Medal) {

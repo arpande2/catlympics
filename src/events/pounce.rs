@@ -95,7 +95,7 @@ impl Game for Pounce {
 
         let (mut x, mut y, mut stride) = (TAKEOFF_X, GROUND, 0.0);
         match self.phase {
-            Phase::Power => stride = (self.time * 10.0).sin() * 0.3,
+            Phase::Power => x += (self.time * 20.0).sin() * 3.0,
             Phase::Angle { .. } => {
                 let angle = self.angle_now().to_radians();
                 let from = vec2(TAKEOFF_X + 55.0, GROUND - 60.0);

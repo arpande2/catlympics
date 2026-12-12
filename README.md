@@ -51,4 +51,5 @@ python3 -m http.server -d dist 8000   # then open http://localhost:8000
 - `src/logic.rs`: scoring, medal thresholds and physics, with tests
 - `src/events/`: one file per event
 - `src/draw.rs`: the cats and their coats
+- `assets/`: pixel art for each coat, a four-pose sheet (96 by 60 each) and a head icon
 - `web/`: the HTML page and `gl.js`, the loader from the `miniquad` crate (MIT or Apache-2.0)
