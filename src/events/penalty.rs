@@ -9,6 +9,8 @@ use crate::{HEIGHT, WIDTH};
 
 const ROUNDS: usize = 5;
 const FLIGHT: f32 = 0.6;
+/// The paw stays raised this long before it strikes the ball.
+const WIND_UP: f32 = 0.18;
 const PAUSE: f32 = 1.3;
 /// Seconds to choose a dive.
 const DIVE_WINDOW: f32 = 1.6;
@@ -121,7 +123,7 @@ impl Game for Penalty {
                 let result = shoot(x, height, keeper);
                 self.next(Phase::Shooting { x, height, keeper, result });
             }
-            Phase::Shooting { result, .. } if self.time >= FLIGHT + PAUSE => {
+            Phase::Shooting { result, .. } if self.time >= WIND_UP + FLIGHT + PAUSE => {
                 self.mine.push(result == Shot::Goal);
                 self.next(guard());
             }
@@ -141,7 +143,7 @@ impl Game for Penalty {
                     self.next(Phase::Diving { aim, height, dive: choice.unwrap_or(Column::Middle) });
                 }
             }
-            Phase::Diving { aim, dive, .. } if self.time >= FLIGHT + PAUSE => {
+            Phase::Diving { aim, dive, .. } if self.time >= WIND_UP + FLIGHT + PAUSE => {
                 self.theirs.push(aim != dive);
                 if self.theirs.len() == ROUNDS {
                     return Some(penalty_points(self.goals(), self.saves()));
@@ -157,7 +159,7 @@ impl Game for Penalty {
         let rival = draw::COATS[(coat.id + 1) % draw::COATS.len()];
         let defending = matches!(self.phase, Phase::Guarding { .. } | Phase::Diving { .. });
         let (keeper, shooter) = if defending { (coat, rival) } else { (rival, coat) };
-        let flight = (self.time / FLIGHT).min(1.0);
+        let flight = ((self.time - WIND_UP) / FLIGHT).clamp(0.0, 1.0);
 
         draw_scene();
 
@@ -179,11 +181,17 @@ impl Game for Penalty {
             }
         }
 
-        // The kicker trots up to the ball as it is struck.
+        // The kicker sits beside the ball and swats it.
         let kicking = matches!(self.phase, Phase::Shooting { .. } | Phase::Diving { .. });
-        let run = if kicking { flight } else { 0.0 };
-        let stride = if kicking && flight < 1.0 { self.time * 20.0 } else { 0.0 };
-        draw::cat(SPOT.x - 150.0 + 60.0 * run, 525.0, 1.1, shooter, stride);
+        let paw = if !kicking {
+            Paw::Resting
+        } else if self.time < WIND_UP {
+            Paw::Raised
+        } else {
+            Paw::Striking
+        };
+        // Placed so the outstretched paw meets the ball.
+        draw::swatter(SPOT.x - 164.0, 516.0, 2.0, shooter, paw);
 
         // The ball.
         let target = match self.phase {
@@ -212,7 +220,7 @@ impl Game for Penalty {
                 draw_circle_lines(at.x, at.y, 18.0, 5.0, draw::PINK);
                 banner("Press again to pick your HEIGHT");
             }
-            Phase::Shooting { result, .. } if self.time >= FLIGHT => banner(match result {
+            Phase::Shooting { result, .. } if self.time >= WIND_UP + FLIGHT => banner(match result {
                 Shot::Goal => "GOAL!",
                 Shot::Saved => "Saved!",
                 Shot::Missed => "Wide of the goal!",
@@ -223,7 +231,7 @@ impl Game for Penalty {
                 draw_rectangle(MIDDLE - 150.0, 122.0, left, 10.0, draw::PINK);
                 draw::text_centered("Dive: LEFT / SPACE / RIGHT, or tap that third", 690.0, 500.0, 24.0, draw::CREAM);
             }
-            Phase::Diving { aim, dive, .. } if self.time >= FLIGHT => {
+            Phase::Diving { aim, dive, .. } if self.time >= WIND_UP + FLIGHT => {
                 banner(if aim == dive { "SAVE!" } else { "They scored" });
             }
             _ => {}
