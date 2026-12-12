@@ -2,7 +2,7 @@ use macroquad::prelude::*;
 use macroquad::rand::gen_range;
 
 use super::Game;
-use crate::draw::{self, Coat};
+use crate::draw::{self, Coat, Paw};
 use crate::input::Input;
 use crate::logic::swipe_quality;
 use crate::{HEIGHT, WIDTH};
@@ -11,6 +11,9 @@ const ITEMS: usize = 20;
 const FISHBOWLS: usize = 4;
 const PAW_X: f32 = 250.0;
 const TABLE: f32 = 360.0;
+/// Seconds a swipe lasts, the first part of it with the paw still raised.
+const SWING: f32 = 0.22;
+const WIND_UP: f32 = 0.05;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
@@ -68,7 +71,7 @@ impl Swipe {
     }
 
     fn swat(&mut self) {
-        self.paw = 0.22;
+        self.paw = SWING;
         let target = self
             .items
             .iter_mut()
@@ -128,28 +131,27 @@ impl Game for Swipe {
     fn draw(&self, coat: Coat) {
         draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, Color::new(0.80, 0.74, 0.90, 1.0));
         draw_rectangle(0.0, 470.0, WIDTH, 70.0, Color::new(0.45, 0.35, 0.50, 1.0));
-        // The cat sits behind the table, so draw its body first.
-        draw_ellipse(PAW_X - 135.0, TABLE - 48.0, 58.0, 70.0, 0.0, coat.fur);
-        draw_rectangle(60.0, TABLE, WIDTH, 26.0, draw::WOOD);
+        draw_rectangle(20.0, TABLE, WIDTH, 26.0, draw::WOOD);
         for x in [110.0, 880.0] {
             draw_rectangle(x, TABLE + 26.0, 30.0, 100.0, draw::WOOD);
         }
         draw_rectangle(PAW_X - 70.0, TABLE - 6.0, 140.0, 6.0, Color::new(1.0, 1.0, 1.0, 0.5));
         draw_rectangle(PAW_X - 30.0, TABLE - 6.0, 60.0, 6.0, draw::PINK);
 
+        // The cat sits on the table, with the items passing in front of it.
+        let paw = if self.paw > SWING - WIND_UP {
+            Paw::Raised
+        } else if self.paw > 0.0 {
+            Paw::Striking
+        } else {
+            Paw::Resting
+        };
+        // At this scale the outstretched paw lands on PAW_X, level with a mug.
+        draw::swatter(PAW_X - 210.0, TABLE, 3.0, coat, paw);
+
         for item in &self.items {
             let y = item.fall.map_or(TABLE, |f| f.2);
             draw_item(item.kind, item.x, y);
-        }
-
-        // The cat peeks over the table from behind and swats downwards.
-        draw::head(PAW_X - 135.0, TABLE - 125.0, 2.2, coat);
-        let reach = if self.paw > 0.0 { 1.0 } else { 0.0 };
-        let paw = vec2(PAW_X - 50.0 + 50.0 * reach, TABLE - 70.0 + 36.0 * reach);
-        draw_line(PAW_X - 115.0, TABLE - 62.0, paw.x, paw.y, 26.0, coat.fur);
-        draw_circle(paw.x, paw.y, 19.0, coat.fur);
-        for dx in [-9.0, 0.0, 9.0] {
-            draw_circle(paw.x + dx, paw.y + 9.0, 4.0, draw::PINK);
         }
 
         draw_text(&format!("Score {}", self.points()), 24.0, 50.0, 40.0, draw::INK);
