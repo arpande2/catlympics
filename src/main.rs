@@ -25,15 +25,15 @@ enum Screen {
 struct App {
     screen: Screen,
     coat: usize,
-    best: [Option<u32>; 4],
-    /// Scores so far when playing all four events in a row.
+    best: [Option<u32>; 3],
+    /// Scores so far when playing all three events in a row.
     championship: Option<Vec<u32>>,
     /// Seconds on the current screen, so a frantic tapper doesn't skip the next one.
     age: f32,
 }
 
 fn card(i: usize) -> Rect {
-    Rect::new(40.0 + i as f32 * 225.0, 150.0, 205.0, 170.0)
+    Rect::new(152.5 + i as f32 * 225.0, 150.0, 205.0, 170.0)
 }
 
 fn coat_spot(i: usize) -> Rect {
@@ -72,7 +72,7 @@ impl App {
                 let picked = (0..EVENTS.len()).find(|&i| input.tapped(card(i)) || input.number == Some(i));
                 if let Some(i) = picked {
                     self.go(Screen::Intro(EVENTS[i]));
-                } else if input.tapped(CHAMPIONSHIP) || input.action || input.number == Some(4) {
+                } else if input.tapped(CHAMPIONSHIP) || input.action {
                     self.championship = Some(Vec::new());
                     self.go(Screen::Intro(EVENTS[0]));
                 }
@@ -153,7 +153,7 @@ impl App {
                     draw_text(event.name(), 190.0, y, 34.0, INK);
                     draw_text(&points.to_string(), 460.0, y, 34.0, INK);
                 }
-                text_centered(&format!("Total: {total} / 4000"), WIDTH / 2.0, 400.0, 46.0, INK);
+                text_centered(&format!("Total: {total} / 3000"), WIDTH / 2.0, 400.0, 46.0, INK);
                 draw_rectangle(660.0, 270.0, 200.0, 90.0, draw::WOOD);
                 text_centered("1", 760.0, 335.0, 60.0, CREAM);
                 draw::cat(750.0, 270.0, 1.4, coat, 0.0);
@@ -221,7 +221,7 @@ async fn main() {
         font.populate_font_cache(&Font::ascii_character_list(), size);
     }
     let mut touches = TouchListener::new();
-    let mut app = App { screen: Screen::Menu, coat: 0, best: [None; 4], championship: None, age: 0.0 };
+    let mut app = App { screen: Screen::Menu, coat: 0, best: [None; 3], championship: None, age: 0.0 };
     loop {
         let view = View::current();
         let input = Input::read(view, &mut touches);

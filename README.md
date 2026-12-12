@@ -1,15 +1,14 @@
 # The Catlympics
 
-Four small Olympic events for cats, written in Rust with [macroquad](https://macroquad.rs) and played in the browser.
+Three small Olympic events for cats, written in Rust with [macroquad](https://macroquad.rs) and played in the browser.
 
 | Event | Goal | Controls |
 | --- | --- | --- |
 | Zoomie Dash | Sprint 100 m | Alternate Left/Right or A/D, or tap the two sides in turn |
 | Long Pounce | Jump as far as you can | Press once for power, again for angle |
 | Table Swipe | Knock things off the table, but not the fishbowls | Space, click or tap |
-| Red Dot Chase | Catch the laser dot for 20 seconds | Click or tap the dot |
 
-Number keys 1 to 4 pick an event, Enter starts the championship, Left/Right changes your cat and Esc returns to the menu. Best scores last until the page is closed.
+Number keys 1 to 3 pick an event, Enter starts the championship, Left/Right changes your cat and Esc returns to the menu. Best scores last until the page is closed.
 
 ## Put it on GitHub Pages
 
@@ -51,5 +50,5 @@ python3 -m http.server -d dist 8000   # then open http://localhost:8000
 - `src/logic.rs`: scoring, medal thresholds and physics, with tests
 - `src/events/`: one file per event
 - `src/draw.rs`: the cats and their coats
-- `assets/`: pixel art for each coat, a four-pose run sheet (96 by 60 each), a three-pose swatting sheet (73 by 67 each) a three-pose pounce sheet (97 by 86 each) and a head icon
+- `assets/`: pixel art for each coat, a four-pose run sheet (96 by 60 each), a three-pose swatting sheet (73 by 67 each), a three-pose pounce sheet (97 by 86 each) and a head icon
 - `web/`: the HTML page and `gl.js`, the loader from the `miniquad` crate (MIT or Apache-2.0)
