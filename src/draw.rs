@@ -16,17 +16,15 @@ pub const WOOD: Color = Color::new(0.60, 0.40, 0.25, 1.0);
 #[derive(Clone, Copy)]
 pub struct Coat {
     pub name: &'static str,
-    /// Main fur colour, for the parts still drawn from shapes.
-    pub fur: Color,
     /// Position in `COATS`, which picks the sprites.
     id: usize,
 }
 
 pub const COATS: [Coat; 4] = [
-    Coat { name: "Marmalade", fur: Color::new(0.93, 0.59, 0.24, 1.0), id: 0 },
-    Coat { name: "Smokey", fur: Color::new(0.58, 0.60, 0.67, 1.0), id: 1 },
-    Coat { name: "Void", fur: Color::new(0.28, 0.25, 0.34, 1.0), id: 2 },
-    Coat { name: "Biscuit", fur: Color::new(0.91, 0.82, 0.66, 1.0), id: 3 },
+    Coat { name: "Marmalade", id: 0 },
+    Coat { name: "Smokey", id: 1 },
+    Coat { name: "Void", id: 2 },
+    Coat { name: "Biscuit", id: 3 },
 ];
 
 /// Size of one frame in art pixels.
@@ -34,12 +32,13 @@ const FRAME: Vec2 = Vec2::new(96.0, 60.0);
 /// Game units per art pixel at size 1.
 const PIXEL: f32 = 1.5;
 
-/// Each coat's sheet (standing, then three running poses) and head icon.
-const ART: [(&[u8], &[u8]); 4] = [
-    (include_bytes!("../assets/marmalade.png"), include_bytes!("../assets/marmalade_head.png")),
-    (include_bytes!("../assets/smokey.png"), include_bytes!("../assets/smokey_head.png")),
-    (include_bytes!("../assets/void.png"), include_bytes!("../assets/void_head.png")),
-    (include_bytes!("../assets/biscuit.png"), include_bytes!("../assets/biscuit_head.png")),
+/// Each coat's run sheet (standing, then three running poses), head icon and
+/// swatting sheet.
+const ART: [(&[u8], &[u8], &[u8]); 4] = [
+    (include_bytes!("../assets/marmalade.png"), include_bytes!("../assets/marmalade_head.png"), include_bytes!("../assets/marmalade_swat.png")),
+    (include_bytes!("../assets/smokey.png"), include_bytes!("../assets/smokey_head.png"), include_bytes!("../assets/smokey_swat.png")),
+    (include_bytes!("../assets/void.png"), include_bytes!("../assets/void_head.png"), include_bytes!("../assets/void_swat.png")),
+    (include_bytes!("../assets/biscuit.png"), include_bytes!("../assets/biscuit_head.png"), include_bytes!("../assets/biscuit_swat.png")),
 ];
 
 fn texture(png: &[u8]) -> Texture2D {
@@ -50,7 +49,7 @@ fn texture(png: &[u8]) -> Texture2D {
 
 thread_local! {
     // Loaded on first use, once the window exists.
-    static SPRITES: [(Texture2D, Texture2D); 4] = ART.map(|(sheet, head)| (texture(sheet), texture(head)));
+    static SPRITES: [[Texture2D; 3]; 4] = ART.map(|(run, head, swat)| [texture(run), texture(head), texture(swat)]);
 }
 
 pub fn text_centered(text: &str, x: f32, y: f32, size: f32, color: Color) {
@@ -83,17 +82,40 @@ pub fn cat(x: f32, y: f32, size: f32, coat: Coat, stride: f32) {
             source: Some(Rect::new(frame as f32 * FRAME.x, 0.0, FRAME.x, FRAME.y)),
             ..Default::default()
         };
-        draw_texture_ex(&sprites[coat.id].0, x - size.x / 2.0, y - size.y, WHITE, params);
+        draw_texture_ex(&sprites[coat.id][0], x - size.x / 2.0, y - size.y, WHITE, params);
     });
 }
 
 /// Just the face, centred on `(x, y)`.
 pub fn head(x: f32, y: f32, s: f32, coat: Coat) {
     SPRITES.with(|sprites| {
-        let texture = &sprites[coat.id].1;
+        let texture = &sprites[coat.id][1];
         let size = texture.size() * PIXEL * s;
         let params = DrawTextureParams { dest_size: Some(size), ..Default::default() };
         draw_texture_ex(texture, x - size.x / 2.0, y - size.y / 2.0, WHITE, params);
+    });
+}
+
+/// Size of one swatting frame in art pixels.
+const SWAT_FRAME: Vec2 = Vec2::new(73.0, 67.0);
+
+#[derive(Clone, Copy)]
+pub enum Paw {
+    Resting,
+    Raised,
+    Striking,
+}
+
+/// A sitting cat facing right. `(x, y)` is the bottom left corner of the sprite.
+pub fn swatter(x: f32, y: f32, scale: f32, coat: Coat, paw: Paw) {
+    let size = SWAT_FRAME * scale;
+    SPRITES.with(|sprites| {
+        let params = DrawTextureParams {
+            dest_size: Some(size),
+            source: Some(Rect::new(paw as u8 as f32 * SWAT_FRAME.x, 0.0, SWAT_FRAME.x, SWAT_FRAME.y)),
+            ..Default::default()
+        };
+        draw_texture_ex(&sprites[coat.id][2], x, y - size.y, WHITE, params);
     });
 }
 
