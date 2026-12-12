@@ -1,4 +1,5 @@
 pub mod dash;
+pub mod penalty;
 pub mod pounce;
 pub mod swipe;
 
@@ -19,6 +20,7 @@ pub fn start(event: Event) -> Box<dyn Game> {
         Event::Dash => Box::new(dash::Dash::new()),
         Event::Pounce => Box::new(pounce::Pounce::new()),
         Event::Swipe => Box::new(swipe::Swipe::new()),
+        Event::Penalty => Box::new(penalty::Penalty::new()),
     }
 }
 
@@ -35,6 +37,10 @@ pub fn instructions(event: Event) -> [&'static str; 2] {
         Event::Swipe => [
             "Swat things as they pass your paw. Spare the fishbowls!",
             "Space, click or tap to swipe.",
+        ],
+        Event::Penalty => [
+            "Shoot: press to pick a side, then again to pick a height.",
+            "Save: read the rival's eyes, then dive. Eyes can lie!",
         ],
     }
 }
