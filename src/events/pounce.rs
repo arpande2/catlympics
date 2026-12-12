@@ -1,7 +1,7 @@
 use macroquad::prelude::*;
 
 use super::Game;
-use crate::draw::{self, Coat};
+use crate::draw::{self, Coat, Leap};
 use crate::input::Input;
 use crate::logic::{ping_pong, pounce_distance, pounce_points, POUNCE_BEST_METRES};
 use crate::{HEIGHT, WIDTH};
@@ -93,12 +93,12 @@ impl Game for Pounce {
             draw::text_centered("best", x, GROUND - 38.0, 22.0, draw::INK);
         }
 
-        let (mut x, mut y, mut stride) = (TAKEOFF_X, GROUND, 0.0);
+        let (mut x, mut y, mut pose) = (TAKEOFF_X, GROUND, Leap::Crouch);
         match self.phase {
             Phase::Power => x += (self.time * 20.0).sin() * 3.0,
             Phase::Angle { .. } => {
                 let angle = self.angle_now().to_radians();
-                let from = vec2(TAKEOFF_X + 55.0, GROUND - 60.0);
+                let from = vec2(TAKEOFF_X + 80.0, GROUND - 60.0);
                 let to = from + vec2(angle.cos(), -angle.sin()) * 110.0;
                 draw_line(from.x, from.y, to.x, to.y, 6.0, draw::INK);
                 draw_circle(to.x, to.y, 9.0, draw::PINK);
@@ -109,14 +109,19 @@ impl Game for Pounce {
                 let height = metres * PIXELS_PER_METRE * angle.to_radians().tan() / 4.0;
                 x += metres * PIXELS_PER_METRE * t;
                 y -= 4.0 * height.min(300.0) * t * (1.0 - t);
-                stride = 1.5;
+                // Rear up, stretch out, then gather for the landing.
+                pose = match t {
+                    t if t < 0.2 => Leap::Takeoff,
+                    t if t < 0.85 => Leap::Flight,
+                    _ => Leap::Crouch,
+                };
             }
             Phase::Landed { metres } => {
                 x += metres * PIXELS_PER_METRE;
                 draw::text_centered(&format!("{metres:.2} m!"), WIDTH / 2.0, 170.0, 70.0, draw::INK);
             }
         }
-        draw::cat(x, y, 1.0, coat, stride);
+        draw::jumper(x, y, coat, pose);
 
         let jump = match self.phase {
             Phase::Landed { .. } => self.jumps.len(),

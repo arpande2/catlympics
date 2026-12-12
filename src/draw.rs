@@ -33,12 +33,32 @@ const FRAME: Vec2 = Vec2::new(96.0, 60.0);
 const PIXEL: f32 = 1.5;
 
 /// Each coat's run sheet (standing, then three running poses), head icon and
-/// swatting sheet.
-const ART: [(&[u8], &[u8], &[u8]); 4] = [
-    (include_bytes!("../assets/marmalade.png"), include_bytes!("../assets/marmalade_head.png"), include_bytes!("../assets/marmalade_swat.png")),
-    (include_bytes!("../assets/smokey.png"), include_bytes!("../assets/smokey_head.png"), include_bytes!("../assets/smokey_swat.png")),
-    (include_bytes!("../assets/void.png"), include_bytes!("../assets/void_head.png"), include_bytes!("../assets/void_swat.png")),
-    (include_bytes!("../assets/biscuit.png"), include_bytes!("../assets/biscuit_head.png"), include_bytes!("../assets/biscuit_swat.png")),
+/// swatting and jumping sheets.
+const ART: [[&[u8]; 4]; 4] = [
+    [
+        include_bytes!("../assets/marmalade.png"),
+        include_bytes!("../assets/marmalade_head.png"),
+        include_bytes!("../assets/marmalade_swat.png"),
+        include_bytes!("../assets/marmalade_jump.png"),
+    ],
+    [
+        include_bytes!("../assets/smokey.png"),
+        include_bytes!("../assets/smokey_head.png"),
+        include_bytes!("../assets/smokey_swat.png"),
+        include_bytes!("../assets/smokey_jump.png"),
+    ],
+    [
+        include_bytes!("../assets/void.png"),
+        include_bytes!("../assets/void_head.png"),
+        include_bytes!("../assets/void_swat.png"),
+        include_bytes!("../assets/void_jump.png"),
+    ],
+    [
+        include_bytes!("../assets/biscuit.png"),
+        include_bytes!("../assets/biscuit_head.png"),
+        include_bytes!("../assets/biscuit_swat.png"),
+        include_bytes!("../assets/biscuit_jump.png"),
+    ],
 ];
 
 fn texture(png: &[u8]) -> Texture2D {
@@ -49,7 +69,7 @@ fn texture(png: &[u8]) -> Texture2D {
 
 thread_local! {
     // Loaded on first use, once the window exists.
-    static SPRITES: [[Texture2D; 3]; 4] = ART.map(|(run, head, swat)| [texture(run), texture(head), texture(swat)]);
+    static SPRITES: [[Texture2D; 4]; 4] = ART.map(|coat| coat.map(texture));
 }
 
 pub fn text_centered(text: &str, x: f32, y: f32, size: f32, color: Color) {
@@ -116,6 +136,29 @@ pub fn swatter(x: f32, y: f32, scale: f32, coat: Coat, paw: Paw) {
             ..Default::default()
         };
         draw_texture_ex(&sprites[coat.id][2], x, y - size.y, WHITE, params);
+    });
+}
+
+/// Size of one jumping frame in art pixels.
+const JUMP_FRAME: Vec2 = Vec2::new(97.0, 86.0);
+
+#[derive(Clone, Copy)]
+pub enum Leap {
+    Crouch,
+    Takeoff,
+    Flight,
+}
+
+/// A pouncing cat facing right. `(x, y)` is the ground point under its middle.
+pub fn jumper(x: f32, y: f32, coat: Coat, pose: Leap) {
+    let size = JUMP_FRAME * PIXEL;
+    SPRITES.with(|sprites| {
+        let params = DrawTextureParams {
+            dest_size: Some(size),
+            source: Some(Rect::new(pose as u8 as f32 * JUMP_FRAME.x, 0.0, JUMP_FRAME.x, JUMP_FRAME.y)),
+            ..Default::default()
+        };
+        draw_texture_ex(&sprites[coat.id][3], x - size.x / 2.0, y - size.y, WHITE, params);
     });
 }
 
