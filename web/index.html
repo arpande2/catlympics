@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>The Catlympics</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #292138; }
+    canvas { position: absolute; width: 100%; height: 100%; outline: none; touch-action: none; }
+    #turn { display: none; position: absolute; bottom: 12%; width: 100%; text-align: center; color: #fdf2de; font: 18px sans-serif; pointer-events: none; }
+    @media (orientation: portrait) and (pointer: coarse) { #turn { display: block; } }
+  </style>
+</head>
+<body>
+  <canvas id="glcanvas" tabindex="1"></canvas>
+  <div id="turn">Turn your phone sideways for a bigger game</div>
+  <script src="gl.js"></script>
+  <script>load("catlympics.wasm");</script>
+</body>
+</html>
