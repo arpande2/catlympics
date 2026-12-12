@@ -1,6 +1,5 @@
 pub mod dash;
 pub mod pounce;
-pub mod red_dot;
 pub mod swipe;
 
 use crate::draw::Coat;
@@ -20,7 +19,6 @@ pub fn start(event: Event) -> Box<dyn Game> {
         Event::Dash => Box::new(dash::Dash::new()),
         Event::Pounce => Box::new(pounce::Pounce::new()),
         Event::Swipe => Box::new(swipe::Swipe::new()),
-        Event::RedDot => Box::new(red_dot::RedDot::new()),
     }
 }
 
@@ -37,10 +35,6 @@ pub fn instructions(event: Event) -> [&'static str; 2] {
         Event::Swipe => [
             "Swat things as they pass your paw. Spare the fishbowls!",
             "Space, click or tap to swipe.",
-        ],
-        Event::RedDot => [
-            "Click or tap the red dot before it gets away.",
-            "You have 20 seconds. The dot gets quicker.",
         ],
     }
 }

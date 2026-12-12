@@ -5,10 +5,9 @@ pub enum Event {
     Dash,
     Pounce,
     Swipe,
-    RedDot,
 }
 
-pub const EVENTS: [Event; 4] = [Event::Dash, Event::Pounce, Event::Swipe, Event::RedDot];
+pub const EVENTS: [Event; 3] = [Event::Dash, Event::Pounce, Event::Swipe];
 
 impl Event {
     pub fn name(self) -> &'static str {
@@ -16,7 +15,6 @@ impl Event {
             Event::Dash => "Zoomie Dash",
             Event::Pounce => "Long Pounce",
             Event::Swipe => "Table Swipe",
-            Event::RedDot => "Red Dot Chase",
         }
     }
 
@@ -30,7 +28,6 @@ impl Event {
             Event::Dash => [200, 440, 680],
             Event::Pounce => [580, 760, 900],
             Event::Swipe => [450, 650, 850],
-            Event::RedDot => [400, 600, 800],
         }
     }
 
@@ -142,10 +139,6 @@ pub fn swipe_quality(offset: f32) -> Option<f32> {
     }
 }
 
-pub fn red_dot_points(catches: u32) -> u32 {
-    (catches * 50).min(1000)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -204,8 +197,8 @@ mod tests {
 
     #[test]
     fn medals_follow_thresholds() {
-        assert_eq!(Event::RedDot.medal(399), Medal::None);
-        assert_eq!(Event::RedDot.medal(400), Medal::Bronze);
-        assert_eq!(Event::RedDot.medal(800), Medal::Gold);
+        assert_eq!(Event::Swipe.medal(449), Medal::None);
+        assert_eq!(Event::Swipe.medal(450), Medal::Bronze);
+        assert_eq!(Event::Swipe.medal(850), Medal::Gold);
     }
 }
